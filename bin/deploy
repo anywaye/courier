@@ -28,9 +28,9 @@ echo "deploy: publishing $SERVICE"
 ./bin/publish "${PUBLISH_ARGS[@]}"
 
 VERSION="$(grep '^version:' chart/Chart.yaml | awk '{print $2}')"
-if [ -f deploy/argocd-application.yaml ]; then
-  sed -i "s/targetRevision:.*/targetRevision: $VERSION/" deploy/argocd-application.yaml
-  echo "deploy: bumped targetRevision to $VERSION in deploy/argocd-application.yaml"
+if [ -f deploy/gitops/argocd-application.yaml ]; then
+  sed -i "s/targetRevision:.*/targetRevision: $VERSION/" deploy/gitops/argocd-application.yaml
+  echo "deploy: bumped targetRevision to $VERSION in deploy/gitops/argocd-application.yaml"
 fi
 
 if [ "$RESTART" -eq 1 ]; then

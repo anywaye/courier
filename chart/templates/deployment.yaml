@@ -46,14 +46,7 @@ spec:
           # emitted form; the reasoning lives in values.yaml, and the proof
           # that both branches render is chart_test.exs's "the image digest"
           # describe block.
-          {{- if .Values.image.digest }}
-          {{- if not (regexMatch "^sha256:[0-9a-f]{64}$" .Values.image.digest) }}
-          {{- fail (printf "image.digest is %q, not sha256:<64 hex> — refusing to render repository@not-a-digest" .Values.image.digest) }}
-          {{- end }}
-          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
-          {{- else }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          {{- end }}
+          image: {{ include "courier.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
