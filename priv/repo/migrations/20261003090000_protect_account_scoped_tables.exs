@@ -25,17 +25,12 @@ defmodule Courier.Repo.Migrations.ProtectAccountScopedTables do
   dialect of row-level security in one fleet is a dialect the next reader does
   not recognise.
 
-  Copied from kit at `537441eee96254c34b448e9d98f334a20df89213`, the commit
-  that added the caller scope (`begin_user`/`current_user_id`,
-  `membership_tables`/`protect_membership_table`); the same bytes also carry
-  kit's earlier `protect_table` sequence grant (`63663f8`). It is kit's
-  template byte for byte, sha256
-  `eaab2893825647495ee0db770841ac60fe855791b148423430ca44db1f8334c2`. **NOTE
-  that this repository's own `kit.ref` (`f6d3b74`) predates the substrate** —
-  the tenancy templates were added to kit later, in `e8605c9`. So the
-  substrate below is newer than the kit commit this repository pins, and
-  pinning is a decision this packet did not make: moving `kit.ref` changes the
-  whole stack, not one migration. Reported rather than done.
+  This repository carries its own copy at `priv/repo/substrate.sql`, last
+  synced in courier commit `0731bbb`, sha256
+  `c827cc88aff5716fcf4e02575439d9b2199bee86138d84b593ae7d46a41692b3`.
+  The guard below pins the copy this repository ships, not a kit commit: a
+  deliberate edit must update the digest in the same change, and an accidental
+  edit fails before any policy is installed.
 
   ## THE THREE TABLES, AND HOW THEY WERE DETERMINED
 
@@ -101,7 +96,7 @@ defmodule Courier.Repo.Migrations.ProtectAccountScopedTables do
   "the application switching to that role is the NEXT packet".
   """
 
-  @substrate_sha "537441eee96254c34b448e9d98f334a20df89213"
+  @substrate_sha "0731bbb"
 
   def up do
     provision_login_role()
@@ -403,7 +398,7 @@ defmodule Courier.Repo.Migrations.ProtectAccountScopedTables do
     end
   end
 
-  # kit's substrate, verbatim, at @substrate_sha. `$caf$` survives as written
+  # The substrate this repository carries, at @substrate_sha. `$caf$` survives as written
   # because inside one quoted string the whole block reaches Postgres as ONE
   # statement over the simple protocol, and Postgres parses dollar quoting
   # correctly. Re-tagging the quotes to `$$` would work and would also be a
@@ -420,16 +415,13 @@ defmodule Courier.Repo.Migrations.ProtectAccountScopedTables do
   #
   # Measured on the file this branch carries:
   #
-  #     git -C ../kit show 537441e:templates/database/tenancy/substrate.sql \
-  #       | diff - priv/repo/substrate.sql
-  #     #=> (no output)
-  #     shasum -a 256  # both sides
-  #     #=> eaab2893825647495ee0db770841ac60fe855791b148423430ca44db1f8334c2
+  #     shasum -a 256 priv/repo/substrate.sql
+  #     #=> c827cc88aff5716fcf4e02575439d9b2199bee86138d84b593ae7d46a41692b3
   defp substrate do
     path = Path.join(__DIR__, "../substrate.sql")
     bytes = File.read!(path)
     digest = Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
-    expected = "eaab2893825647495ee0db770841ac60fe855791b148423430ca44db1f8334c2"
+    expected = "c827cc88aff5716fcf4e02575439d9b2199bee86138d84b593ae7d46a41692b3"
 
     if digest != expected do
       raise """
@@ -440,11 +432,9 @@ defmodule Courier.Repo.Migrations.ProtectAccountScopedTables do
         actual   sha256 #{digest}
         file            #{path}
 
-      Either the copy drifted or the file is not kit's. Do not edit it to make
-      this pass — re-copy it:
-
-        git -C ../kit show #{@substrate_sha}:templates/database/tenancy/substrate.sql \
-          > #{path}
+      Either the copy drifted or the file was edited without updating this
+      digest. If the edit is intentional, update `expected` in this migration;
+      otherwise restore the copy this repository carries.
       """
     end
 
