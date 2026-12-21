@@ -331,10 +331,40 @@ defmodule Courier.MailersTest do
   end
 
   describe "types" do
-    test "the notification types are exactly the seven courier sends" do
+    test "the notification types are exactly the catalog courier sends" do
       assert Mailers.types() ==
                ~w(welcome password_reset team_invitation account_security
-                  email_change_current email_change_new receipt payment_failed)
+                  email_change_current email_change_new receipt payment_failed social_link)
+    end
+
+    test "a social_link names the provider, carries the url, and asks for no password" do
+      url = "https://anywaye.com/connect/github?token=abc"
+
+      assert {:ok, email} =
+               Mailers.build(:social_link, %{
+                 user_id: @user_id,
+                 email: "kaka@example.com",
+                 provider: "GitHub",
+                 url: url
+               })
+
+      for body <- [email.html_body, email.text_body] do
+        assert body =~ "GitHub"
+        assert body =~ url
+        assert body =~ "existing account"
+        refute Regex.match?(~r/password/i, body)
+      end
+    end
+
+    test "a social_link with no provider is refused rather than sent nameless" do
+      assert {:error, {:invalid_payload, changeset}} =
+               Mailers.build(:social_link, %{
+                 user_id: @user_id,
+                 email: "kaka@example.com",
+                 url: "https://anywaye.com/connect/github"
+               })
+
+      assert %{provider: ["can't be blank"]} = errors_on(changeset)
     end
 
     test "a type courier does not have is an error rather than a fallback" do

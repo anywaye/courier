@@ -23,7 +23,7 @@ defmodule Courier.NotificationPreferencesTest do
   @other_account "2b3c4d5e-6f7a-4b9c-8d1e-2f3a4b5c6d7e"
 
   @types ~w(welcome password_reset team_invitation account_security email_change_current
-            email_change_new receipt payment_failed)
+            email_change_new receipt payment_failed social_link)
 
   @moduletag account: @account
 

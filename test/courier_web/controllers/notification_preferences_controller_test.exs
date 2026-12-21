@@ -236,7 +236,7 @@ defmodule CourierWeb.NotificationPreferencesControllerTest do
       assert %{"data" => %{"user_id" => @user_id, "preferences" => preferences}} = body(conn)
 
       assert Enum.map(preferences, & &1["notification_type"]) ==
-               ~w(welcome password_reset team_invitation account_security email_change_current email_change_new receipt payment_failed)
+               ~w(welcome password_reset team_invitation account_security email_change_current email_change_new receipt payment_failed social_link)
 
       assert Enum.all?(preferences, &(&1["email_enabled"] and &1["push_enabled"]))
     end
