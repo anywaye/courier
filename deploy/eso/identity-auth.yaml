@@ -1,0 +1,14 @@
+# Non-sensitive Infisical Machine Identity ID for ESO's Kubernetes Auth in the
+# courier namespace. An ID is an identifier, not a credential: the client secret
+# lives only in Infisical and is materialised by the ExternalSecret. The same
+# reader (eso-anywaye) is used by the identity namespace; ESO authenticates with
+# the controller ServiceAccount's token, so one machine identity serves both
+# namespaces. No secret value appears here.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: infisical-diagnostics-auth
+  namespace: courier
+type: Opaque
+stringData:
+  identityId: ec6fe071-f660-40fc-992b-3e40b9ae5a50
