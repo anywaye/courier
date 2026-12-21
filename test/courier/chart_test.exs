@@ -68,7 +68,7 @@ defmodule Courier.ChartTest do
   @chart_dir Path.join(@repo_root, "chart")
   @workflow_path Path.join(@repo_root, "ci/publish.yml")
 
-  @target_revision "0.1.0"
+  @target_revision "0.1.8"
 
   defp read_file(path) do
     Path.join(@chart_dir, path) |> File.read!()
@@ -130,7 +130,7 @@ defmodule Courier.ChartTest do
 
   defp indent(line), do: String.length(line) - String.length(String.trim_leading(line, " "))
 
-  @committed_digest "sha256:fcdc20752f78d9d49047f4f2ec4948ea1cabcb94df1e7ea81704e594207714d0"
+  @committed_digest "sha256:e5907ee5f8f2202d52e109033e0aa4378b9ca2367e19255365acafe2d972474e"
 
   defp helm_template(args \\ []) do
     {output, status} =
@@ -147,11 +147,11 @@ defmodule Courier.ChartTest do
   end
 
   describe "Chart.yaml" do
-    test "names the chart courier at version 0.1.0 — the seam the Application pins" do
+    test "names the chart courier at version 0.1.8 — the seam the Application pins" do
       chart_yaml = read_file("Chart.yaml")
 
       assert chart_yaml =~ ~r/^name: courier$/m
-      assert chart_yaml =~ ~r/^version: 0\.1\.0$/m
+      assert chart_yaml =~ ~r/^version: 0\.1\.8$/m
     end
   end
 
@@ -345,24 +345,29 @@ defmodule Courier.ChartTest do
       assert values =~ ~r/^  tag: "0\.1\.0"$/m
 
       deployment = read_file("templates/deployment.yaml")
-      assert deployment =~ ".Values.image.digest"
-      assert deployment =~ ".Values.image.repository"
-      assert deployment =~ ".Values.image.tag"
+      helpers = read_file("templates/_helpers.tpl")
+
+      assert deployment =~ ~s(include "courier.image" .)
+      assert helpers =~ ".Values.image.digest"
+      assert helpers =~ ".Values.image.repository"
+      assert helpers =~ ".Values.image.tag"
     end
 
-    test "the Deployment template carries the digest-conditional and its refusal" do
+    test "the image helper carries the digest-conditional and its refusal" do
       deployment = read_file("templates/deployment.yaml")
+      helpers = read_file("templates/_helpers.tpl")
 
-      assert deployment =~ ~r/\{\{- if \.Values\.image\.digest \}\}/
+      assert deployment =~ ~s(include "courier.image" .)
+      assert helpers =~ ~r/\{\{- if \.Values\.image\.digest -\}\}/
 
-      assert deployment =~
-               ~r/image: "\{\{ \.Values\.image\.repository \}\}@\{\{ \.Values\.image\.digest \}\}"/
+      assert helpers =~
+               ~r/\{\{ \.Values\.image\.repository \}\}@\{\{ \.Values\.image\.digest \}\}/
 
-      assert deployment =~
-               ~r/image: "\{\{ \.Values\.image\.repository \}\}:\{\{ \.Values\.image\.tag \}\}"/
+      assert helpers =~
+               ~r/\{\{ \.Values\.image\.repository \}\}:\{\{ \.Values\.image\.tag \}\}/
 
-      assert deployment =~ ~r/regexMatch.*sha256:\[0-9a-f\]\{64\}/
-      assert deployment =~ ~r/\{\{- fail/
+      assert helpers =~ ~r/regexMatch.*sha256:\[0-9a-f\]\{64\}/
+      assert helpers =~ ~r/\{\{- fail/
     end
   end
 end

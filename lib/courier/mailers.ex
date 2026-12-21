@@ -14,7 +14,8 @@ defmodule Courier.Mailers do
 
 
   `welcome`, `password_reset`, `team_invitation`, `account_security`,
-  `email_change_current` and `email_change_new` are courier's whole catalog.
+  `email_change_current`, `email_change_new`, `receipt`, `payment_failed` and
+  `social_link` are courier's whole catalog.
   Each has its own required fields, and each says so:
 
   | type               | required                                |
@@ -27,6 +28,7 @@ defmodule Courier.Mailers do
   | `email_change_new` | `email`, `previous_email`               |
   | `social_link`     | `email`, `url`, `provider`              |
   | `receipt`         | `email`, `amount_display`, `invoice_id` (optional) |
+  | `payment_failed`  | `email`, `amount_display`, `invoice_id` (optional) |
 
   `social_link` is the proof that a social provider is being connected to an
   account that already exists. It names the provider and carries the link; it
@@ -51,6 +53,11 @@ defmodule Courier.Mailers do
   one-off has no invoice — so the template renders the reference line when it
   is present and skips it when it is not, rather than the send being refused
   for a payment shape the platform legitimately produces.
+
+  `payment_failed` is the receipt's other half: the warning a person is owed
+  when a payment did not go through. It carries the same fields, asks the
+  reader to update their payment method, and names the configured billing url
+  when there is one; it is `:transactional` for the same reason the receipt is.
 
   The two email-change notices are the two halves of one event, and they are
   two types because they are mailed to **two different addresses** with two

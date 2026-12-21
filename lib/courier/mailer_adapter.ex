@@ -174,10 +174,11 @@ defmodule Courier.MailerAdapter do
              end) do
           nil ->
             raise """
-            COURIER_MAIL_ADAPTER=
+            COURIER_MAIL_ADAPTER=#{inspect(other)} is not an adapter courier ships.
 
             Supported values:
 
+            #{supported_values()}
                 none    Local, development only. Refused in production.
 
             See Courier.MailerAdapter.
@@ -232,7 +233,7 @@ defmodule Courier.MailerAdapter do
 
     if env == :prod and not deliverable?(adapter) do
       raise """
-      courier refuses to start:
+      courier refuses to start: #{describe(adapter: adapter)} cannot deliver mail.
 
       A courier that cannot send is worse than one that will not start. Running
       anyway means every send reports a message id, every send writes an outbox
@@ -431,13 +432,14 @@ defmodule Courier.MailerAdapter do
     case env_string(name) do
       nil ->
         raise """
+        #{name} is missing, and COURIER_MAIL_ADAPTER is #{provider}.
 
         courier will not guess a relay or a credential. Without them the adapter
         has nowhere to connect and cannot authenticate, and a send would fail at
         the socket rather than at boot — which is the silent-default failure this
         module exists to end, one layer further out.
 
-        Set
+        Set #{name} in the deployment's environment.
         """
 
       value ->
@@ -457,9 +459,9 @@ defmodule Courier.MailerAdapter do
 
           _other ->
             raise """
-            COURIER_SMTP_PORT=
+            COURIER_SMTP_PORT=#{inspect(value)} is not a port number.
 
-            courier will not guess. The default is
+            courier will not guess. The default is #{@default_port}, and an
             unparseable value here would otherwise become an adapter error at the
             socket, once per send, for the life of the deployment.
             """
@@ -485,6 +487,7 @@ defmodule Courier.MailerAdapter do
           Enum.find(allowed, &(to_string(&1) == normalised))
         else
           raise """
+          #{name}=#{inspect(value)} is not one of #{inspect(allowed)}.
 
           courier will not guess. An unrecognised value here would reach the
           socket as an atom nothing can grep for, and the send would fail with a

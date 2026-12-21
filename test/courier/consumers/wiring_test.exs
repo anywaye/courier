@@ -78,7 +78,8 @@ defmodule Courier.Consumers.WiringTest do
     end
 
     test "and it runs every minute BECAUSE a delivered event has no write to hang an enqueue on" do
-      assert config_source() =~ "strongest form of it"
+      assert worker_source() =~ "A delivered event is not"
+      assert worker_source() =~ ~r/no write to enqueue\s+from/
     end
   end
 

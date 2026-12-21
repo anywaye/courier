@@ -168,7 +168,8 @@ defmodule Courier.UnsubscribeHeadersTest do
       role: "member",
       reason: "password reset",
       previous_email: "previous@example.com",
-      amount_display: "19.00 USD"
+      amount_display: "19.00 USD",
+      provider: "GitHub"
     }
   end
 

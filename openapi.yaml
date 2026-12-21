@@ -1,3 +1,24 @@
+# courier's HTTP surface, per anywaye/core/docs/openapi-conventions.md.
+#
+# Every route the router serves is described here except `/healthz` and `/readyz`:
+# they are infrastructure probes that run before auth and routing, and no customer
+# codes against them. The two omissions are enforced in both directions by
+# `test/courier_web/openapi_document_test.exs`.
+#
+# Every operation is behind `CourierWeb.Plugs.Principal`, which resolves the caller
+# from `Authorization: Bearer` by asking identity `POST /v1/introspections`. An
+# identity outage therefore makes an authenticated operation a 503, not a 401. The
+# three operations that present no bearer — the signature-verified Resend report
+# and the two token-in-path unsubscribe operations — say so in their own `security`.
+#
+# Retryable mutating POSTs claim an `Idempotency-Key` before doing the work;
+# courier implements the header, and a non-2xx releases the key instead of storing
+# a failure. A client generated from this document can rely on that contract.
+#
+# Three statuses are deliberately absent: 403 never comes from
+# `CourierWeb.Plugs.Principal` (it answers 401 and 503); 415 cannot come from the
+# parser, which is configured `pass: ["*/*"]` and refuses nothing; and there is
+# no limiter, so thirty rapid writes answer thirty 201s rather than a 429.
 openapi: 3.1.0
 
 info:
@@ -2077,7 +2098,7 @@ components:
 
     NotificationType:
       type: string
-      enum: [welcome, password_reset, team_invitation, account_security, email_change_current, email_change_new, social_link]
+      enum: [welcome, password_reset, team_invitation, account_security, email_change_current, email_change_new, receipt, payment_failed, social_link]
       description: |
         Every notification type courier sends. A type outside this list is a 422
         naming `preferences[0].notification_type`, because a preference for

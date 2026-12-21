@@ -225,7 +225,7 @@ defmodule CourierWeb.ErrorRelayEndpointTest do
         Enum.join(
           [
             ~s({"event_id":"6f5d4c3b2a184e8f9c071b2d3e4f5061","timestamp":1757330000,"platform":"elixir","level":"error"}),
-            ~s({"type":"event","length":
+            ~s({"type":"event","length":#{byte_size(event)}}),
             event
           ],
           "\n"

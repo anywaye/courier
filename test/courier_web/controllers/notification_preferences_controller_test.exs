@@ -178,7 +178,8 @@ defmodule CourierWeb.NotificationPreferencesControllerTest do
                    _change_current,
                    _change_new,
                    _receipt,
-                   _payment_failed
+                   _payment_failed,
+                   _social_link
                  ]
                }
              } =
@@ -279,7 +280,8 @@ defmodule CourierWeb.NotificationPreferencesControllerTest do
                    _change_current,
                    _change_new,
                    _receipt,
-                   _payment_failed
+                   _payment_failed,
+                   _social_link
                  ]
                }
              } =

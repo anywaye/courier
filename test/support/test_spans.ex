@@ -129,7 +129,7 @@ defmodule Courier.TestSpans do
     case render(spans) do
       "" ->
         raise """
-        nothing to render (
+        nothing to render (#{length(spans)} spans in), so every assertion about a canary \
         being absent from that render would be vacuously true.
 
         Two causes, diagnosed in opposite directions. If courier exported NOTHING, check \

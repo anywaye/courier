@@ -717,13 +717,13 @@ provider in both bodies, and never asks the reader for a password.
 
 ### Defaults
 
-On first boot (when the table is empty) courier seeds eight platform types:
+On first boot (when the table is empty) courier seeds nine platform types:
 `welcome`, `password_reset`, `team_invitation`, `account_security`,
-`email_change_current`, `email_change_new`, `receipt`, `payment_failed`.
-`loan_proposal` was removed from the defaults in this release; any deployment
-that still needs it can register it through the API above. The full list of
-defaults lives in `priv/notifiers/<type>/` in the source tree and is the source
-for the seed.
+`email_change_current`, `email_change_new`, `receipt`, `payment_failed` and
+`social_link`. `loan_proposal` was removed from the defaults in this release;
+any deployment that still needs it can register it through the API above. The
+full list of defaults lives in `priv/notifiers/<type>/` in the source tree and
+is the source for the seed.
 
 ### Subject templates
 
