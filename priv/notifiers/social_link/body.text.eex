@@ -1,0 +1,7 @@
+<%= @greeting %>
+
+A <%= @provider %> account is being connected to your existing account on Anywaye.
+<%= if @url do %>
+Confirm the connection: <%= @url %>
+<% end %>
+If you did not ask for this, you can ignore this message.

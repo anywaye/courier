@@ -145,7 +145,7 @@ defmodule Courier.NotificationTypes do
   end
 
   @default_types ~w(welcome password_reset team_invitation account_security
-                    email_change_current email_change_new)
+                    email_change_current email_change_new social_link)
 
   defp defaults do
     dir = Path.join(:code.priv_dir(:courier), "notifiers")

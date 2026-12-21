@@ -700,6 +700,7 @@ Every template is rendered with these assigns (use `<%= @name %>` in EEx):
 - `previous_email` — the address a change is moving from
 - `amount_display`, `invoice_id` — money facts (already rendered)
 - `billing_url` — where a reader updates their payment method (or nil)
+- `provider` — the social provider being connected (`social_link`)
 
 A template that references an assign that is not in this list renders empty
 for it. A template that does not parse is rejected at create/update time
@@ -707,8 +708,12 @@ with a 422, so a broken template never reaches a send.
 
 `required` names the fields `Courier.Mailers` validates before rendering:
 `user_id`, `email`, `name`, `url`, `account_name`, `invited_by`, `role`,
-`reason`, `previous_email`, `amount_display`, `invoice_id`. A type that
-requires a field courier does not know about is rejected at create time.
+`reason`, `previous_email`, `amount_display`, `invoice_id`, `provider`. A type
+that requires a field courier does not know about is rejected at create time.
+
+`social_link` is the email proof that a social provider is being connected to
+an account that already exists. It requires `provider` and `url`, names the
+provider in both bodies, and never asks the reader for a password.
 
 ### Defaults
 

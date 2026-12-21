@@ -1,0 +1,1 @@
+{"type":"social_link","kind":"transactional","required":["email","url","provider"],"subject":"Connect your %{provider} account to Anywaye"}
