@@ -1,6 +1,6 @@
 <%= @greeting %>
 
-We could not process your payment of <%= @amount_display %> for your caFaye subscription. Nothing was charged.
+We could not process your payment of <%= @amount_display %> for your Anywaye subscription. Nothing was charged.
 <%= if @invoice_id do %>
 The attempt was for invoice <%= @invoice_id %>.
 <% end %>

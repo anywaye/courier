@@ -182,7 +182,7 @@ defmodule Courier.TestSupport.NatsServer do
       :gen_tcp.send(
         socket,
         ~s(INFO {"server_id":"courier-test-nats","server_name":"courier-test",) <>
-          ~s("version":"2.10.24","host":"127.0.0.1","port":
+          ~s("version":"2.10.24","host":"127.0.0.1","port":#{state.port},) <>
           ~s("headers":true,"max_payload":1048576,"proto":1,"client_id":1}) <> "\r\n"
       )
 

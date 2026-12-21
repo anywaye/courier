@@ -762,11 +762,15 @@ defmodule Courier.TestSupport.OpenAPIPaths do
       nil
     else
       """
+      #{subject} #{count(offenders, "operation")} #{absence}.
 
+        #{why}
 
         Offending operations:
+      #{Enum.map_join(offenders, "\n", &offender_line/1)}
 
         To fix this, do one of the two things:
+      #{fixes |> Enum.with_index(1) |> Enum.map_join("\n", fn {fix, n} -> "      #{n}. #{fix}" end)}
 
         `anywaye.yml` declares `exposes.api: openapi.yaml` and PLAN.md MD6 has SDK
         generation reading that file, so every operation in it is a method on a
@@ -782,6 +786,7 @@ defmodule Courier.TestSupport.OpenAPIPaths do
   defp exclusions_note(excluded) do
     """
     Declared omissions — the router serves these and `openapi.yaml` does not, on purpose:
+    #{Enum.map_join(excluded, "\n", &"  #{&1["label"]} — #{&1["reason"]}")}
     """
   end
 

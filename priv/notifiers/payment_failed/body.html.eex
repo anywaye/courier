@@ -1,5 +1,5 @@
 <p><%= @greeting %></p>
-<p>We could not process your payment of <strong><%= @amount_display %></strong> for your caFaye subscription. Nothing was charged.</p>
+<p>We could not process your payment of <strong><%= @amount_display %></strong> for your Anywaye subscription. Nothing was charged.</p>
 <%= if @invoice_id do %>
 <p>The attempt was for invoice <strong><%= @invoice_id %></strong>.</p>
 <% end %>
