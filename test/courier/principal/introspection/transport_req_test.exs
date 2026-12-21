@@ -147,7 +147,7 @@ defmodule Courier.Principal.Introspection.Transport.ReqTest do
 
     test "and a non-200 is reported rather than raised" do
       for status <- [401, 403, 404, 405, 422, 500, 502, 503] do
-        answering(status, ~s({"code": "forbidden", "status":
+        answering(status, ~s({"code": "forbidden", "status": #{status}}))
 
         assert {{:ok, ^status, _body}, _request} = post(),
                "identity answering #{status} was not reported as a status"
