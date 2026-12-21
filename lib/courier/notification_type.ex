@@ -22,7 +22,7 @@ defmodule Courier.NotificationType do
   end
 
   @valid_kinds ~w(transactional bulk)
-  @valid_fields ~w(user_id email name url account_name invited_by role reason previous_email amount_display invoice_id)a
+  @valid_fields ~w(user_id email name url account_name invited_by role reason previous_email amount_display invoice_id provider)a
 
   def changeset(notification_type, attrs) do
     notification_type
@@ -57,7 +57,7 @@ defmodule Courier.NotificationType do
   @dummy_assigns [
     greeting: nil, email: nil, url: nil, account_name: nil, invited_by: nil,
     role: nil, reason: nil, previous_email: nil, amount_display: nil,
-    invoice_id: nil, billing_url: nil, name: nil
+    invoice_id: nil, billing_url: nil, name: nil, provider: nil
   ]
 
   defp maybe_validate_eex(changeset, _field, nil), do: changeset

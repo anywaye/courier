@@ -25,7 +25,13 @@ defmodule Courier.Mailers do
   | `account_security` | `email`, `reason`                       |
   | `email_change_current` | `email`, `url`                     |
   | `email_change_new` | `email`, `previous_email`               |
+  | `social_link`     | `email`, `url`, `provider`              |
   | `receipt`         | `email`, `amount_display`, `invoice_id` (optional) |
+
+  `social_link` is the proof that a social provider is being connected to an
+  account that already exists. It names the provider and carries the link; it
+  never asks for a password, because a confirmation link is the only thing this
+  message should make a reader want to open.
 
   `account_security` is the password-reset notice's sibling: the notice a
   person is owed when their credentials end. It is rendered from one template
@@ -112,7 +118,7 @@ defmodule Courier.Mailers do
   """
   @type kind :: :transactional | :bulk
 
-  @fields ~w(user_id email name url account_name invited_by role reason previous_email amount_display invoice_id)a
+  @fields ~w(user_id email name url account_name invited_by role reason previous_email amount_display invoice_id provider)a
   @payload_types Map.new(@fields, &{&1, :string})
 
   @doc """
@@ -349,6 +355,7 @@ defmodule Courier.Mailers do
       previous_email: escape(fields.previous_email),
       amount_display: escape(fields.amount_display),
       invoice_id: escape(fields.invoice_id),
+      provider: escape(fields.provider),
       billing_url: escape(billing_url())
     ]
 

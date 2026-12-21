@@ -1,0 +1,6 @@
+<p><%= @greeting %></p>
+<p>A <%= @provider %> account is being connected to your existing account on Anywaye.</p>
+<%= if @url do %>
+<p><a href="<%= @url %>">Confirm the connection</a></p>
+<% end %>
+<p>If you did not ask for this, you can ignore this message.</p>
