@@ -63,3 +63,25 @@ if grep -q 'echo "$GH_TOKEN" | docker login\|echo "$GH_TOKEN" | helm registry lo
   fail 'publish still documents PAT-based docker/helm login'
 fi
 ok 'publish delegates GHCR auth to the shared ghcr-login helper'
+
+# 6. bin/deploy with no args under bash 3.2 set -u (empty PUBLISH_ARGS), with
+#    publish stubbed so no image or chart is pushed.
+if [ -f bin/deploy ]; then
+  tmpdeploy="$(mktemp -d)"
+  trap 'rm -rf "$tmpdeploy"' EXIT
+  mkdir -p "$tmpdeploy/bin" "$tmpdeploy/chart" "$tmpdeploy/deploy/gitops"
+  cp bin/deploy "$tmpdeploy/bin/deploy"
+  printf 'apiVersion: v2\nname: courier\nversion: 0.1.0\n' > "$tmpdeploy/chart/Chart.yaml"
+  printf 'spec:\n  source:\n    targetRevision: 0.1.0\n' > "$tmpdeploy/deploy/gitops/argocd-application.yaml"
+  cat > "$tmpdeploy/bin/publish" <<'PUBLISH'
+#!/usr/bin/env bash
+set -euo pipefail
+tmp="$(mktemp)"
+awk '{ if (!done && /^version: /) { print "version: 0.1.1"; done=1 } else { print } }' chart/Chart.yaml > "$tmp"
+mv "$tmp" chart/Chart.yaml
+PUBLISH
+  chmod +x "$tmpdeploy/bin/publish"
+  (cd "$tmpdeploy" && bash -u ./bin/deploy --no-restart >/dev/null) || fail 'deploy failed with no arguments under bash -u'
+  grep -q 'targetRevision: 0.1.1' "$tmpdeploy/deploy/gitops/argocd-application.yaml" || fail 'deploy did not bump targetRevision'
+  ok 'deploy succeeds with no arguments under bash -u and bumps targetRevision'
+fi

@@ -35,7 +35,7 @@ else
 fi
 
 echo "deploy: publishing $SERVICE"
-./bin/publish "${PUBLISH_ARGS[@]}"
+./bin/publish ${PUBLISH_ARGS[@]+"${PUBLISH_ARGS[@]}"}
 
 VERSION="$(grep '^version:' chart/Chart.yaml | awk '{print $2}')"
 if [ -f deploy/gitops/argocd-application.yaml ]; then
