@@ -54,7 +54,7 @@ image:
   # is REFUSED by the template rather than rendered — see
   # templates/deployment.yaml, and kit's step, which refuses it at the
   # write.
-  digest: "sha256:27b134eac236b27179653b39d5b33ec5a9ab4e0997caa7b1b877713a248b20b3"
+  digest: "sha256:fb8ba05029471e5d8167351e967791a7f92ca2fa23c57b05399b25a99fe353b0"
   tag: "0.1.0"
   pullPolicy: IfNotPresent
 
