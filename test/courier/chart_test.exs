@@ -6,13 +6,17 @@ defmodule Courier.ChartTest do
 
   The chart at `chart/` is the deploy artifact for the anywaye launch
   stack — the Argo `Application` in
-  `kit/templates/substrate/manifests/applications/courier.yaml` names
-  `oci://ghcr.io/anywaye/charts` chart `courier` targetRevision `0.1.0`,
-  and this chart is what that artifact contains. The test asserts the
-  chart's content, not that a file exists:
+  `deploy/gitops/argocd-application.yaml` names
+  `oci://ghcr.io/anywaye/charts/courier` and pins its `targetRevision`,
+  and this chart is what that artifact contains. The expected version and
+  digest are read from those repo files rather than repeated as constants
+  in this test, so a release bump that moves `Chart.yaml`,
+  `values.yaml` and the `Application` together stays green; a bump that
+  moves only one of them goes red. The test asserts the chart's content,
+  not that a file exists:
 
-  * `Chart.yaml`'s `name` and `version` are `courier` and `0.1.0` —
-    the seam between the chart and the `Application`'s `targetRevision`.
+  * `Chart.yaml`'s `name` is `courier` and its `version` equals the
+    `Application`'s `targetRevision` — the seam between the two.
   * The readiness probe path is `/readyz` — the fleet's contract, baked
     into the template. An Argo/rollout gate that reads `/healthz`
     accepts a container that cannot reach its database.
@@ -44,10 +48,10 @@ defmodule Courier.ChartTest do
   * it passes `push: true` — the reusable workflows default to `push: false`,
     so a caller that omits the input publishes nothing and says nothing;
   * the chart directory it names (the `chart-dir` input, defaulting to the
-    reusable workflow's `chart/`) holds a `Chart.yaml` whose `version` is
-    `0.1.0` — the OCI tag, and the `targetRevision` the substrate's
-    `Application` pins. The chart version IS the tag; a service that bumps
-    one and not the other is a service that never deploys.
+    reusable workflow's `chart/`) holds a `Chart.yaml` whose `version`
+    equals the `targetRevision` the substrate's `Application` pins. The
+    chart version IS the OCI tag; a service that bumps one and not the
+    other is a service that never deploys.
 
 
   The secret-reference assertion is paired with the presence of the
@@ -67,8 +71,31 @@ defmodule Courier.ChartTest do
   @repo_root Path.join(__DIR__, "../..")
   @chart_dir Path.join(@repo_root, "chart")
   @workflow_path Path.join(@repo_root, "ci/publish.yml")
+  @application_path Path.join(@repo_root, "deploy/gitops/argocd-application.yaml")
 
-  @target_revision "0.1.8"
+  defp capture_scalar(yaml, key) do
+    case Regex.run(~r/^[ \t]*#{key}:[ \t]*"?([^"\s]+)"?[ \t]*$/m, yaml) do
+      [_, value] -> value
+      _ -> nil
+    end
+  end
+
+  defp required_value(yaml, key, path) do
+    capture_scalar(yaml, key) || raise "#{path} declares no `#{key}:`"
+  end
+
+  defp chart_version(chart_yaml) do
+    required_value(chart_yaml, "version", Path.join(@chart_dir, "Chart.yaml"))
+  end
+
+  defp target_revision do
+    required_value(File.read!(@application_path), "targetRevision", @application_path)
+  end
+
+  defp values_yaml, do: read_file("values.yaml")
+  defp values_digest, do: required_value(values_yaml(), "digest", Path.join(@chart_dir, "values.yaml"))
+  defp values_repository, do: required_value(values_yaml(), "repository", Path.join(@chart_dir, "values.yaml"))
+  defp values_tag, do: required_value(values_yaml(), "tag", Path.join(@chart_dir, "values.yaml"))
 
   defp read_file(path) do
     Path.join(@chart_dir, path) |> File.read!()
@@ -130,8 +157,6 @@ defmodule Courier.ChartTest do
 
   defp indent(line), do: String.length(line) - String.length(String.trim_leading(line, " "))
 
-  @committed_digest "sha256:e5907ee5f8f2202d52e109033e0aa4378b9ca2367e19255365acafe2d972474e"
-
   defp helm_template(args \\ []) do
     {output, status} =
       System.cmd("helm", ["template", "courier", @chart_dir] ++ args, stderr_to_stdout: true)
@@ -139,19 +164,12 @@ defmodule Courier.ChartTest do
     {output, status}
   end
 
-  defp capture_digest(values_yaml) do
-    case Regex.run(~r/^  digest: "?([^"\s]+)"?$/m, values_yaml) do
-      [_, digest] -> digest
-      _ -> nil
-    end
-  end
-
   describe "Chart.yaml" do
-    test "names the chart courier at version 0.1.8 — the seam the Application pins" do
+    test "names the chart courier at the version the Application pins" do
       chart_yaml = read_file("Chart.yaml")
 
       assert chart_yaml =~ ~r/^name: courier$/m
-      assert chart_yaml =~ ~r/^version: 0\.1\.8$/m
+      assert chart_version(chart_yaml) == target_revision()
     end
   end
 
@@ -188,22 +206,12 @@ defmodule Courier.ChartTest do
       chart_path = Path.join([@repo_root, dir, "Chart.yaml"])
       chart_yaml = File.read!(chart_path)
 
-      chart_version =
-        chart_yaml
-        |> String.split("\n")
-        |> Enum.find_value(fn line ->
-          case Regex.run(~r/^version:\s*(\S+)\s*$/, line) do
-            [_, version] -> version
-            _ -> nil
-          end
-        end) ||
-          raise "#{chart_path} declares no `version:`. The chart's version is the OCI tag the publish " <>
-                  "workflow pushes and the targetRevision the substrate pulls — a Chart.yaml that " <>
-                  "does not state one is a chart that publishes nothing."
+      chart_version = chart_version(chart_yaml)
+      pinned = target_revision()
 
-      assert chart_version == @target_revision,
+      assert chart_version == pinned,
              "#{chart_path}'s version is #{inspect(chart_version)} and the substrate's Application pins " <>
-               "targetRevision #{@target_revision} — the chart version IS the OCI tag, so the two must be " <>
+               "targetRevision #{pinned} — the chart version IS the OCI tag, so the two must be " <>
                "equal: a service that bumps one and not the other is a service that never deploys"
     end
   end
@@ -232,9 +240,11 @@ defmodule Courier.ChartTest do
     end
 
     test "sets the image tag to a value, never latest" do
-      values = read_file("values.yaml")
+      values = values_yaml()
+      tag = values_tag()
 
-      assert values =~ ~r/^  tag: "0\.1\.0"$/m
+      assert values =~ ~r/^  tag: "#{Regex.escape(tag)}"$/m
+      refute tag == "latest"
       refute values =~ ~r|tag: latest|
     end
   end
@@ -300,27 +310,29 @@ defmodule Courier.ChartTest do
 
   describe "the image digest — the one that reaches the pod" do
 
-    test "commits a digest that is sha256:<64 hex> and equal to the registry's current image" do
-      values = read_file("values.yaml")
-      digest = capture_digest(values)
-
-      assert digest == @committed_digest
+    test "commits a digest that is sha256:<64 hex>" do
+      digest = values_digest()
 
       assert digest =~ ~r/^sha256:[0-9a-f]{64}$/
     end
 
     test "renders repository@digest when a digest is committed" do
+      digest = values_digest()
+      repository = values_repository()
+
       {rendered, status} = helm_template()
       assert status == 0, "helm template failed: #{rendered}"
-      assert rendered =~ ~s(image: "ghcr.io/anywaye/courier@#{@committed_digest}")
-      refute rendered =~ ~s(image: "ghcr.io/anywaye/courier:0.1.0")
+      assert rendered =~ ~s(image: "#{repository}@#{digest}")
+      refute rendered =~ ~s(image: "#{repository}:#{values_tag()}")
     end
 
     test "renders repository:tag when the digest is empty — the fresh-clone path before the first publish" do
+      repository = values_repository()
+
       {rendered, status} = helm_template(["--set", "image.digest="])
       assert status == 0, "helm template with empty digest failed: #{rendered}"
-      assert rendered =~ ~s(image: "ghcr.io/anywaye/courier:0.1.0")
-      refute rendered =~ ~s(image: "ghcr.io/anywaye/courier@sha256:)
+      assert rendered =~ ~s(image: "#{repository}:#{values_tag()}")
+      refute rendered =~ ~s(image: "#{repository}@sha256:)
     end
 
     test "a malformed digest is refused — it must not render repository@not-a-digest" do
@@ -340,9 +352,9 @@ defmodule Courier.ChartTest do
     end
 
     test "keeps the committed-tag path in values.yaml — a fresh clone with no digest renders exactly as today" do
-      values = read_file("values.yaml")
+      values = values_yaml()
 
-      assert values =~ ~r/^  tag: "0\.1\.0"$/m
+      assert values =~ ~r/^  tag: "#{Regex.escape(values_tag())}"$/m
 
       deployment = read_file("templates/deployment.yaml")
       helpers = read_file("templates/_helpers.tpl")
