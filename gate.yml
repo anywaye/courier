@@ -9,7 +9,7 @@ gate:
   proof:
     - id: suite
       match: '^Result: ([0-9]+) passed(?: \([^)]*\))?$'
-      minimum: 1832
+      minimum: 1834
 external:
   selfContained: false
   requirements:

@@ -400,6 +400,46 @@ defmodule CourierWeb.MessagesControllerTest do
     end
   end
 
+  describe "social_link" do
+    test "identity's social_link request is accepted and names the provider in the body" do
+      url = "https://app.example.com/connect/github?token=abc"
+
+      conn =
+        post_authed(%{
+          "type" => "social_link",
+          "user_id" => @user_id,
+          "to" => address(),
+          "url" => url,
+          "provider" => "github"
+        })
+
+      assert conn.status == 200
+      assert data(conn)["notification_type"] == "social_link"
+      assert data(conn)["status"] == "accepted"
+
+      assert [%Swoosh.Email{} = email] = sent()
+      assert email.subject == "Connect your github account to Anywaye"
+      assert email.text_body =~ "github"
+      assert email.text_body =~ url
+      assert email.html_body =~ "github"
+      assert email.html_body =~ url
+    end
+
+    test "a social_link missing provider is a 422 naming provider" do
+      conn =
+        post_authed(%{
+          "type" => "social_link",
+          "user_id" => @user_id,
+          "to" => address(),
+          "url" => "https://app.example.com/connect/github?token=abc"
+        })
+
+      assert conn.status == 422
+      assert fields(conn) == ["provider"]
+      assert sent() == []
+    end
+  end
+
   describe "it consults the suppression list before it sends" do
     test "a hard-bounced mailbox is a 409 and no mail is sent" do
       email = address()

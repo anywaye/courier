@@ -1896,6 +1896,12 @@ components:
             The address the account is moving from, carried by `email_change_new`
             so the new address's owner is told where the account lived before.
             Required by that type only.
+        provider:
+          type: string
+          maxLength: 255
+          description: |
+            The social provider whose identity is being connected, carried by
+            `social_link` and named in both bodies. Required by that type only.
 
     SendMessageResult:
       type: object
