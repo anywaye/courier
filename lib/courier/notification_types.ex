@@ -9,7 +9,7 @@ defmodule Courier.NotificationTypes do
   alias Courier.NotificationType
   alias Courier.Repo
 
-  @doc "Lists all types, seeding platform defaults on first access."
+  @doc "Lists all types, seeding missing platform defaults on first access."
   @spec list() :: [NotificationType.t()]
   def list do
     case :persistent_term.get({__MODULE__, :cache}, nil) do
@@ -84,17 +84,26 @@ defmodule Courier.NotificationTypes do
     result
   end
 
-  @doc "Seeds platform default types if none exist."
+  @doc """
+  Seeds any platform default type missing from the table, keyed by `type`.
+
+  A database already seeded with an older catalog gains the newer defaults on
+  boot; existing rows keep their ids, subjects and templates, and an
+  operator-created type is left alone. Re-running on a complete table is a no-op.
+  """
   @spec seed_defaults() :: :ok
   def seed_defaults do
-    if Repo.aggregate(NotificationType, :count, :id) == 0 do
-      defaults()
-      |> Enum.each(fn d ->
-        %NotificationType{}
-        |> NotificationType.changeset(d)
-        |> Repo.insert()
-      end)
-    end
+    present =
+      Repo.all(from t in NotificationType, select: t.type)
+      |> MapSet.new()
+
+    defaults()
+    |> Enum.reject(&MapSet.member?(present, &1["type"]))
+    |> Enum.each(fn d ->
+      %NotificationType{}
+      |> NotificationType.changeset(d)
+      |> Repo.insert(on_conflict: :nothing, conflict_target: :type)
+    end)
 
     refresh_cache()
     :ok

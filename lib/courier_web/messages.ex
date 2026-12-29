@@ -47,7 +47,7 @@ defmodule CourierWeb.Messages do
 
   alias Courier.Mailers
   alias Courier.Notifiers
-  @wire_fields ~w(type user_id to name url account_name invited_by role reason previous_email)
+  @wire_fields ~w(type user_id to name url account_name invited_by role reason previous_email provider)
 
   @payload_fields [
     user_id: "user_id",
@@ -57,7 +57,8 @@ defmodule CourierWeb.Messages do
     invited_by: "invited_by",
     role: "role",
     reason: "reason",
-    previous_email: "previous_email"
+    previous_email: "previous_email",
+    provider: "provider"
   ]
 
   @doc """
